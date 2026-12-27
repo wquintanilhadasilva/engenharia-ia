@@ -60,6 +60,19 @@ async function trainModel(inputXs, outputYs) {
 
 }
 
+async function predict(model, pessoaTensorNormalizado) {
+    // Transformando o tensor em um array
+    const tfInput  = tf.tensor2d(pessoaTensorNormalizado);
+
+    // Fazendo a previsão (será um vetor de 3 probabilidades))
+    const pred = model.predict(tfInput);
+
+    const predArray = await pred.array();
+
+    return predArray[0].map((prob, index) => ({prob, index}));
+    console.log(predArray);
+}
+
 
 // Exemplo de pessoas para treino (cada pessoa com idade, cor e localização)
 // const pessoas = [
@@ -98,5 +111,28 @@ const inputXs = tf.tensor2d(tensorPessoasNormalizado)
 const outputYs = tf.tensor2d(tensorLabels)
 
 
-const model = trainModel(inputXs, outputYs);   
+const model = await trainModel(inputXs, outputYs);  
+
+const pessoa = { nome: "zé", idade: 28, cor: "verde", localizacao: "Curitiba" };
+
+// Normalizando a idade da pessoa usando o mesmo padrão
+// Exemplo: idade_min = 25, idade_max = 40, então idade_normalizada = (28 - 25) / (40 - 25) = 0.2
+const pessoaTensorNormalizado = [
+    [
+        0.2, // Idade normalizada
+        1, // Azul
+        0, // Vermelho
+        0, // Verde
+        1, // São Paulo
+        0, // Rio
+        0 // Curitiba
+    ]
+]
+const previsao = await predict(model, pessoaTensorNormalizado);
+const results = previsao
+  .sort((a, b) => b.prob - a.prob) // Ordena por probabilidade decrescente'
+  .map(p => `\t${labelsNomes[p.index]} (${(p.prob * 100).toFixed(2)}%)`)
+  .join('\n'); // Junta as probabilidades em uma única string
+console.log(results);
+
 
